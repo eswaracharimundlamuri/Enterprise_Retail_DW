@@ -1,0 +1,157 @@
+CREATE OR REPLACE PROCEDURE SP_CLEAN_DUPLICATES
+AS
+    v_dup_count NUMBER;
+BEGIN
+
+ -- STG_CUSTOMERS - Remove Duplicates
+
+    -- Log duplicates into ER_REJECTED_RECORDS
+    INSERT INTO ER_REJECTED_RECORDS (SOURCE_TABLE, RECORD_DATA, REJECTION_REASON, REJECTED_AT, LOAD_TIMESTAMP)
+    SELECT 'STG_CUSTOMERS',
+           'ID:' || CUSTOMER_ID || '|NAME:' || NVL(CUSTOMER_NAME,'NULL') || '|EMAIL:' || NVL(EMAIL,'NULL'),
+           'Duplicate customer record',
+           SYSDATE,
+           LOAD_TIMESTAMP
+    FROM (
+        SELECT CUSTOMER_ID, CUSTOMER_NAME, EMAIL, LOAD_TIMESTAMP,
+               ROW_NUMBER() OVER (PARTITION BY CUSTOMER_ID ORDER BY ROWID) AS rn
+        FROM STG_CUSTOMERS
+    )
+    WHERE rn > 1;
+
+    v_dup_count := SQL%ROWCOUNT;
+
+-- Delete duplicates from staging
+    DELETE FROM STG_CUSTOMERS
+    WHERE ROWID NOT IN (
+        SELECT MIN(ROWID)
+        FROM STG_CUSTOMERS
+        GROUP BY CUSTOMER_ID
+    );
+
+-- Log into audit
+    INSERT INTO ER_AUDIT_LOG (TABLE_NAME, OPERATION,RECORD_ID, PERFORMED_AT, REMARKS)
+    VALUES ('STG_CUSTOMERS', 'DEDUP','Batch', SYSDATE, v_dup_count || ' duplicate records removed');
+
+-- STG_PRODUCTS - Remove Duplicates
+    
+
+    INSERT INTO ER_REJECTED_RECORDS (SOURCE_TABLE, RECORD_DATA, REJECTION_REASON, REJECTED_AT, LOAD_TIMESTAMP)
+    SELECT 'STG_PRODUCTS',
+           'ID:' || PRODUCT_ID || '|NAME:' || NVL(PRODUCT_NAME,'NULL') || '|CATEGORY:' || NVL(CATEGORY,'NULL'),
+           'Duplicate product record',
+           SYSDATE,
+           LOAD_TIMESTAMP
+    FROM (
+        SELECT PRODUCT_ID, PRODUCT_NAME, CATEGORY, LOAD_TIMESTAMP,
+               ROW_NUMBER() OVER (PARTITION BY PRODUCT_ID ORDER BY ROWID) AS rn
+        FROM STG_PRODUCTS
+    )
+    WHERE rn > 1;
+
+    v_dup_count := SQL%ROWCOUNT;
+
+    DELETE FROM STG_PRODUCTS
+    WHERE ROWID NOT IN (
+        SELECT MIN(ROWID)
+        FROM STG_PRODUCTS
+        GROUP BY PRODUCT_ID
+    );
+
+    INSERT INTO ER_AUDIT_LOG (TABLE_NAME, OPERATION,RECORD_ID,PERFORMED_AT, REMARKS)
+    VALUES ('STG_PRODUCTS', 'DEDUP','Batch',SYSDATE, v_dup_count || ' duplicate records removed');
+
+-- STG_STORES - Remove Duplicates
+
+    INSERT INTO ER_REJECTED_RECORDS (SOURCE_TABLE, RECORD_DATA, REJECTION_REASON, REJECTED_AT, LOAD_TIMESTAMP)
+    SELECT 'STG_STORES',
+           'ID:' || STORE_ID || '|NAME:' || NVL(STORE_NAME,'NULL') || '|CITY:' || NVL(CITY,'NULL'),
+           'Duplicate store record',
+           SYSDATE,
+           LOAD_TIMESTAMP
+    FROM (
+        SELECT STORE_ID, STORE_NAME, CITY, LOAD_TIMESTAMP,
+               ROW_NUMBER() OVER (PARTITION BY STORE_ID ORDER BY ROWID) AS rn
+        FROM STG_STORES
+    )
+    WHERE rn > 1;
+
+    v_dup_count := SQL%ROWCOUNT;
+
+    DELETE FROM STG_STORES
+    WHERE ROWID NOT IN (
+        SELECT MIN(ROWID)
+        FROM STG_STORES
+        GROUP BY STORE_ID
+    );
+
+    INSERT INTO ER_AUDIT_LOG (TABLE_NAME, OPERATION,RECORD_ID, PERFORMED_AT, REMARKS)
+    VALUES ('STG_STORES', 'DEDUP','Batch',SYSDATE, v_dup_count || ' duplicate records removed');
+
+    -- STG_ORDERS - Remove Duplicates
+
+    INSERT INTO ER_REJECTED_RECORDS (SOURCE_TABLE, RECORD_DATA, REJECTION_REASON, REJECTED_AT, LOAD_TIMESTAMP)
+    SELECT 'STG_ORDERS',
+           'ID:' || ORDER_ID || '|CUST:' || NVL(CUSTOMER_ID,'NULL') || '|PROD:' || NVL(PRODUCT_ID,'NULL'),
+           'Duplicate order record',
+           SYSDATE,
+           LOAD_TIMESTAMP
+    FROM (
+        SELECT ORDER_ID, CUSTOMER_ID, PRODUCT_ID, LOAD_TIMESTAMP,
+               ROW_NUMBER() OVER (PARTITION BY ORDER_ID ORDER BY ROWID) AS rn
+        FROM STG_ORDERS
+    )
+    WHERE rn > 1;
+
+    v_dup_count := SQL%ROWCOUNT;
+
+    DELETE FROM STG_ORDERS
+    WHERE ROWID NOT IN (
+        SELECT MIN(ROWID)
+        FROM STG_ORDERS
+        GROUP BY ORDER_ID
+    );
+
+    INSERT INTO ER_AUDIT_LOG (TABLE_NAME, OPERATION,RECORD_ID, PERFORMED_AT, REMARKS)
+    VALUES ('STG_ORDERS', 'DEDUP','Batch' ,SYSDATE, v_dup_count || ' duplicate records removed');
+    
+-- STG_RETURNS - Remove Duplicates
+
+    INSERT INTO ER_REJECTED_RECORDS (SOURCE_TABLE, RECORD_DATA, REJECTION_REASON, REJECTED_AT, LOAD_TIMESTAMP)
+    SELECT 'STG_RETURNS',
+           'ID:' || RETURN_ID || '|ORDER:' || NVL(ORDER_ID,'NULL') || '|REASON:' || NVL(RETURN_REASON,'NULL'),
+           'Duplicate return record',
+           SYSDATE,
+           LOAD_TIMESTAMP
+    FROM (
+        SELECT RETURN_ID, ORDER_ID, RETURN_REASON, LOAD_TIMESTAMP,
+               ROW_NUMBER() OVER (PARTITION BY RETURN_ID ORDER BY ROWID) AS rn
+        FROM STG_RETURNS
+    )
+    WHERE rn > 1;
+
+    v_dup_count := SQL%ROWCOUNT;
+
+    DELETE FROM STG_RETURNS
+    WHERE ROWID NOT IN (
+        SELECT MIN(ROWID)
+        FROM STG_RETURNS
+        GROUP BY RETURN_ID
+    );
+
+    INSERT INTO ER_AUDIT_LOG (TABLE_NAME, OPERATION,RECORD_ID, PERFORMED_AT, REMARKS)
+    VALUES ('STG_RETURNS', 'DEDUP','Batch', SYSDATE, v_dup_count || ' duplicate records removed');
+
+    COMMIT;
+
+END;
+
+/
+--Execution statement---
+--EXEC SP_CLEAN_DUPLICATES;
+
+
+
+
+
+

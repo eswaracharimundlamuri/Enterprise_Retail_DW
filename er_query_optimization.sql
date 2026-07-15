@@ -1,0 +1,385 @@
+-- ============================================================
+-- Enterprise Retail - Query Optimization (Phase 10)
+-- File: er_query_optimization.sql
+-- Description: Execution Plans, Indexes, Query Tuning, Materialized Views
+-- ============================================================
+
+-- ============================================================
+-- SECTION 1: EXECUTION PLAN ANALYSIS
+-- Purpose: Analyze how Oracle executes our key queries
+-- Run each EXPLAIN PLAN block followed by DBMS_XPLAN.DISPLAY
+-- ============================================================
+
+-- 1.1 Analyze monthly sales query
+EXPLAIN PLAN FOR
+SELECT dd.YEAR, dd.MONTH_NUMBER, dd.MONTH_NAME,
+       SUM(f.NET_AMOUNT) AS TOTAL_REVENUE,
+       SUM(f.PROFIT) AS TOTAL_PROFIT
+FROM FACT_SALES f
+JOIN DIM_DATE dd ON dd.DATE_ID = f.DATE_ID
+GROUP BY dd.YEAR, dd.MONTH_NUMBER, dd.MONTH_NAME;
+
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);
+
+-- 1.2 Analyze customer revenue query
+EXPLAIN PLAN FOR
+SELECT dc.CUSTOMER_NAME, dc.CITY, dc.STATE,
+       SUM(f.NET_AMOUNT) AS TOTAL_REVENUE
+FROM FACT_SALES f
+JOIN DIM_CUSTOMER dc ON dc.CUSTOMER_KEY = f.CUSTOMER_KEY AND dc.IS_CURRENT = 'Y'
+GROUP BY dc.CUSTOMER_NAME, dc.CITY, dc.STATE;
+
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);
+
+-- 1.3 Analyze product ranking query
+EXPLAIN PLAN FOR
+SELECT dp.PRODUCT_NAME, dp.CATEGORY,
+       SUM(f.NET_AMOUNT) AS TOTAL_REVENUE,
+       RANK() OVER (ORDER BY SUM(f.NET_AMOUNT) DESC) AS PRODUCT_RANK
+FROM FACT_SALES f
+JOIN DIM_PRODUCT dp ON dp.PRODUCT_KEY = f.PRODUCT_KEY
+GROUP BY dp.PRODUCT_NAME, dp.CATEGORY;
+
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);
+
+-- 1.4 Analyze store performance query
+EXPLAIN PLAN FOR
+SELECT ds.STORE_NAME, ds.CITY, ds.STATE,
+       COUNT(DISTINCT f.ORDER_ID) AS TOTAL_ORDERS,
+       SUM(f.NET_AMOUNT) AS TOTAL_REVENUE
+FROM FACT_SALES f
+JOIN DIM_STORE ds ON ds.STORE_KEY = f.STORE_KEY
+GROUP BY ds.STORE_NAME, ds.CITY, ds.STATE;
+
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);
+
+-- 1.5 Analyze return analysis query
+EXPLAIN PLAN FOR
+SELECT dp.PRODUCT_NAME, dp.CATEGORY,
+       COUNT(r.RETURN_ID) AS TOTAL_RETURNS,
+       SUM(r.REFUND_AMOUNT) AS TOTAL_REFUND
+FROM ER_RETURNS r
+JOIN ER_ORDERS o ON o.ORDER_ID = r.ORDER_ID
+JOIN DIM_PRODUCT dp ON dp.PRODUCT_ID = o.PRODUCT_ID
+GROUP BY dp.PRODUCT_NAME, dp.CATEGORY;
+
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);
+
+-- ============================================================
+-- SECTION 2: INDEXING STRATEGIES
+-- Purpose: Create optimized indexes based on execution plan analysis
+-- ============================================================
+
+-- 2.1 Composite Indexes on FACT_SALES for common join + filter combinations
+CREATE INDEX idx_fact_date_cust ON FACT_SALES(DATE_ID, CUSTOMER_KEY);
+CREATE INDEX idx_fact_date_prod ON FACT_SALES(DATE_ID, PRODUCT_KEY);
+CREATE INDEX idx_fact_date_store ON FACT_SALES(DATE_ID, STORE_KEY);
+CREATE INDEX idx_fact_cust_prod ON FACT_SALES(CUSTOMER_KEY, PRODUCT_KEY);
+
+-- 2.2 Composite Index on DIM_CUSTOMER for SCD2 lookup
+CREATE INDEX idx_dim_cust_id_current ON DIM_CUSTOMER(CUSTOMER_ID, IS_CURRENT);
+
+-- 2.3 Composite Index on DIM_DATE for reporting queries
+CREATE INDEX idx_dim_date_yr_mth ON DIM_DATE(YEAR, MONTH_NUMBER);
+CREATE INDEX idx_dim_date_yr_qtr ON DIM_DATE(YEAR, QUARTER);
+CREATE INDEX idx_dim_date_fiscal ON DIM_DATE(FISCAL_YEAR, FISCAL_QUARTER);
+
+-- 2.4 Bitmap Indexes for low cardinality columns
+CREATE BITMAP INDEX idx_bmp_prod_category ON DIM_PRODUCT(CATEGORY);
+CREATE BITMAP INDEX idx_bmp_prod_stock ON DIM_PRODUCT(STOCK_STATUS);
+CREATE BITMAP INDEX idx_bmp_cust_active ON DIM_CUSTOMER(IS_ACTIVE);
+CREATE BITMAP INDEX idx_bmp_cust_current ON DIM_CUSTOMER(IS_CURRENT);
+CREATE BITMAP INDEX idx_bmp_date_weekend ON DIM_DATE(IS_WEEKEND);
+
+-- 2.5 Indexes on ER tables for common lookup patterns
+CREATE INDEX idx_er_ord_cust_date ON ER_ORDERS(CUSTOMER_ID, ORDER_DATE);
+CREATE INDEX idx_er_ord_prod_date ON ER_ORDERS(PRODUCT_ID, ORDER_DATE);
+CREATE INDEX idx_er_ord_store_date ON ER_ORDERS(STORE_ID, ORDER_DATE);
+CREATE INDEX idx_er_ret_ord_date ON ER_RETURNS(ORDER_ID, RETURN_DATE);
+
+-- ============================================================
+-- SECTION 3: QUERY TUNING
+-- Purpose: Optimized versions of common queries
+-- ============================================================
+
+-- 3.1 BEFORE: Slow query using SELECT * and IN subquery
+-- SELECT * FROM ER_ORDERS WHERE CUSTOMER_ID IN (SELECT CUSTOMER_ID FROM ER_CUSTOMERS WHERE CITY = 'New York');
+
+-- AFTER: Optimized with specific columns and EXISTS
+CREATE OR REPLACE VIEW VW_OPT_ORDERS_BY_CITY AS
+SELECT o.ORDER_ID,
+       o.CUSTOMER_ID,
+       o.ORDER_DATE,
+       o.QUANTITY,
+       o.UNIT_PRICE,
+       o.QUANTITY * o.UNIT_PRICE AS NET_AMOUNT
+FROM ER_ORDERS o
+WHERE EXISTS (
+    SELECT 1 FROM ER_CUSTOMERS c
+    WHERE c.CUSTOMER_ID = o.CUSTOMER_ID
+    AND c.CITY = 'New York'
+);
+/
+
+-- 3.2 BEFORE: Slow date filter using function on indexed column
+-- SELECT * FROM ER_ORDERS WHERE TO_CHAR(ORDER_DATE, 'YYYY') = '2023';
+
+-- AFTER: Optimized with date range
+CREATE OR REPLACE VIEW VW_OPT_ORDERS_2023 AS
+SELECT ORDER_ID,
+       CUSTOMER_ID,
+       PRODUCT_ID,
+       ORDER_DATE,
+       QUANTITY,
+       UNIT_PRICE
+FROM ER_ORDERS
+WHERE ORDER_DATE BETWEEN TO_DATE('01-JAN-2023','DD-MON-YYYY')
+                      AND TO_DATE('31-DEC-2023','DD-MON-YYYY');
+/
+
+-- 3.3 BEFORE: Slow correlated subquery for customer name
+-- SELECT ORDER_ID, (SELECT CUSTOMER_NAME FROM ER_CUSTOMERS c WHERE c.CUSTOMER_ID = o.CUSTOMER_ID) FROM ER_ORDERS o;
+
+-- AFTER: Optimized with JOIN
+CREATE OR REPLACE VIEW VW_OPT_ORDER_CUSTOMER AS
+SELECT o.ORDER_ID,
+       o.ORDER_DATE,
+       o.QUANTITY,
+       o.UNIT_PRICE,
+       c.CUSTOMER_NAME,
+       c.CITY,
+       c.STATE
+FROM ER_ORDERS o
+JOIN ER_CUSTOMERS c ON c.CUSTOMER_ID = o.CUSTOMER_ID;
+/
+
+-- 3.4 BEFORE: Slow revenue by category using multiple subqueries
+-- SELECT CATEGORY,
+--        (SELECT SUM(NET_AMOUNT) FROM FACT_SALES f JOIN DIM_PRODUCT dp ON dp.PRODUCT_KEY = f.PRODUCT_KEY WHERE dp.CATEGORY = p.CATEGORY) AS REVENUE
+-- FROM (SELECT DISTINCT CATEGORY FROM DIM_PRODUCT) p;
+
+-- AFTER: Optimized with single GROUP BY
+CREATE OR REPLACE VIEW VW_OPT_REVENUE_BY_CATEGORY AS
+SELECT dp.CATEGORY,
+       COUNT(DISTINCT f.ORDER_ID) AS TOTAL_ORDERS,
+       SUM(f.QUANTITY) AS TOTAL_QUANTITY,
+       SUM(f.NET_AMOUNT) AS TOTAL_REVENUE,
+       SUM(f.PROFIT) AS TOTAL_PROFIT
+FROM FACT_SALES f
+JOIN DIM_PRODUCT dp ON dp.PRODUCT_KEY = f.PRODUCT_KEY
+GROUP BY dp.CATEGORY;
+/
+
+-- 3.5 BEFORE: Slow NOT IN with possible NULLs
+-- SELECT * FROM ER_ORDERS WHERE CUSTOMER_ID NOT IN (SELECT CUSTOMER_ID FROM ER_CUSTOMERS);
+
+-- AFTER: Optimized with NOT EXISTS (handles NULLs correctly)
+CREATE OR REPLACE VIEW VW_OPT_ORPHAN_ORDERS AS
+SELECT o.ORDER_ID,
+       o.CUSTOMER_ID,
+       o.PRODUCT_ID,
+       o.ORDER_DATE
+FROM ER_ORDERS o
+WHERE NOT EXISTS (
+    SELECT 1 FROM ER_CUSTOMERS c
+    WHERE c.CUSTOMER_ID = o.CUSTOMER_ID
+);
+/
+
+-- 3.6 Optimized: Use HAVING instead of subquery for filtering aggregates
+-- BEFORE: SELECT * FROM (SELECT CUSTOMER_ID, COUNT(*) AS CNT FROM ER_ORDERS GROUP BY CUSTOMER_ID) WHERE CNT > 1;
+
+-- AFTER:
+CREATE OR REPLACE VIEW VW_OPT_REPEAT_BUYERS AS
+SELECT CUSTOMER_ID,
+       COUNT(DISTINCT ORDER_ID) AS ORDER_COUNT,
+       SUM(QUANTITY * UNIT_PRICE) AS TOTAL_SPENT
+FROM ER_ORDERS
+GROUP BY CUSTOMER_ID
+HAVING COUNT(DISTINCT ORDER_ID) > 1;
+/
+
+-- ============================================================
+-- SECTION 4: MATERIALIZED VIEWS
+-- Purpose: Pre-computed results for frequently used heavy reports
+-- ============================================================
+
+-- 4.1 Monthly Sales Summary (most used report)
+CREATE MATERIALIZED VIEW MV_MONTHLY_SALES
+BUILD IMMEDIATE
+REFRESH ON DEMAND
+AS
+SELECT dd.YEAR,
+       dd.MONTH_NUMBER,
+       dd.MONTH_NAME,
+       dd.QUARTER,
+       dd.FISCAL_YEAR,
+       dd.FISCAL_QUARTER,
+       COUNT(DISTINCT f.ORDER_ID) AS TOTAL_ORDERS,
+       COUNT(DISTINCT f.CUSTOMER_KEY) AS UNIQUE_CUSTOMERS,
+       SUM(f.QUANTITY) AS TOTAL_QUANTITY,
+       SUM(f.TOTAL_AMOUNT) AS GROSS_REVENUE,
+       SUM(f.DISCOUNT_AMOUNT) AS TOTAL_DISCOUNTS,
+       SUM(f.NET_AMOUNT) AS NET_REVENUE,
+       SUM(f.PROFIT) AS TOTAL_PROFIT,
+       ROUND(AVG(f.NET_AMOUNT), 2) AS AVG_ORDER_VALUE
+FROM FACT_SALES f
+JOIN DIM_DATE dd ON dd.DATE_ID = f.DATE_ID
+GROUP BY dd.YEAR, dd.MONTH_NUMBER, dd.MONTH_NAME, dd.QUARTER, dd.FISCAL_YEAR, dd.FISCAL_QUARTER;
+/
+
+-- 4.2 Product Performance Summary
+CREATE MATERIALIZED VIEW MV_PRODUCT_PERFORMANCE
+BUILD IMMEDIATE
+REFRESH ON DEMAND
+AS
+SELECT dp.PRODUCT_ID,
+       dp.PRODUCT_NAME,
+       dp.CATEGORY,
+       dp.BRAND,
+       dp.COST_PRICE,
+       dp.SELLING_PRICE,
+       dp.MARGIN_PERCENTAGE,
+       dp.STOCK_STATUS,
+       COUNT(DISTINCT f.ORDER_ID) AS TOTAL_ORDERS,
+       SUM(f.QUANTITY) AS TOTAL_QUANTITY_SOLD,
+       SUM(f.NET_AMOUNT) AS TOTAL_REVENUE,
+       SUM(f.PROFIT) AS TOTAL_PROFIT,
+       ROUND(AVG(f.NET_AMOUNT), 2) AS AVG_ORDER_VALUE,
+       RANK() OVER (ORDER BY SUM(f.NET_AMOUNT) DESC) AS REVENUE_RANK,
+       RANK() OVER (PARTITION BY dp.CATEGORY ORDER BY SUM(f.NET_AMOUNT) DESC) AS CATEGORY_RANK
+FROM FACT_SALES f
+JOIN DIM_PRODUCT dp ON dp.PRODUCT_KEY = f.PRODUCT_KEY
+GROUP BY dp.PRODUCT_ID, dp.PRODUCT_NAME, dp.CATEGORY, dp.BRAND,
+         dp.COST_PRICE, dp.SELLING_PRICE, dp.MARGIN_PERCENTAGE, dp.STOCK_STATUS;
+/
+
+-- 4.3 Customer Performance Summary
+CREATE MATERIALIZED VIEW MV_CUSTOMER_PERFORMANCE
+BUILD IMMEDIATE
+REFRESH ON DEMAND
+AS
+SELECT dc.CUSTOMER_ID,
+       dc.CUSTOMER_NAME,
+       dc.CITY,
+       dc.STATE,
+       dc.COUNTRY,
+       dc.TENURE_YEARS,
+       dc.IS_ACTIVE,
+       COUNT(DISTINCT f.ORDER_ID) AS TOTAL_ORDERS,
+       SUM(f.QUANTITY) AS TOTAL_QUANTITY,
+       SUM(f.NET_AMOUNT) AS TOTAL_REVENUE,
+       SUM(f.PROFIT) AS TOTAL_PROFIT,
+       ROUND(AVG(f.NET_AMOUNT), 2) AS AVG_ORDER_VALUE,
+       MIN(dd.FULL_DATE) AS FIRST_ORDER_DATE,
+       MAX(dd.FULL_DATE) AS LAST_ORDER_DATE,
+       RANK() OVER (ORDER BY SUM(f.NET_AMOUNT) DESC) AS REVENUE_RANK
+FROM FACT_SALES f
+JOIN DIM_CUSTOMER dc ON dc.CUSTOMER_KEY = f.CUSTOMER_KEY AND dc.IS_CURRENT = 'Y'
+JOIN DIM_DATE dd ON dd.DATE_ID = f.DATE_ID
+GROUP BY dc.CUSTOMER_ID, dc.CUSTOMER_NAME, dc.CITY, dc.STATE, dc.COUNTRY,
+         dc.TENURE_YEARS, dc.IS_ACTIVE;
+/
+
+-- 4.4 Store Performance Summary
+CREATE MATERIALIZED VIEW MV_STORE_PERFORMANCE
+BUILD IMMEDIATE
+REFRESH ON DEMAND
+AS
+SELECT ds.STORE_ID,
+       ds.STORE_NAME,
+       ds.CITY,
+       ds.STATE,
+       ds.MANAGER_NAME,
+       ds.STORE_AGE_YEARS,
+       COUNT(DISTINCT f.ORDER_ID) AS TOTAL_ORDERS,
+       COUNT(DISTINCT f.CUSTOMER_KEY) AS UNIQUE_CUSTOMERS,
+       SUM(f.QUANTITY) AS TOTAL_QUANTITY,
+       SUM(f.NET_AMOUNT) AS TOTAL_REVENUE,
+       SUM(f.PROFIT) AS TOTAL_PROFIT,
+       ROUND(AVG(f.NET_AMOUNT), 2) AS AVG_ORDER_VALUE,
+       ROUND(SUM(f.PROFIT) / NULLIF(SUM(f.NET_AMOUNT), 0) * 100, 2) AS PROFIT_MARGIN,
+       RANK() OVER (ORDER BY SUM(f.NET_AMOUNT) DESC) AS STORE_RANK
+FROM FACT_SALES f
+JOIN DIM_STORE ds ON ds.STORE_KEY = f.STORE_KEY
+GROUP BY ds.STORE_ID, ds.STORE_NAME, ds.CITY, ds.STATE, ds.MANAGER_NAME, ds.STORE_AGE_YEARS;
+/
+
+-- 4.5 Category Revenue Summary
+CREATE MATERIALIZED VIEW MV_CATEGORY_REVENUE
+BUILD IMMEDIATE
+REFRESH ON DEMAND
+AS
+SELECT dp.CATEGORY,
+       dd.YEAR,
+       dd.MONTH_NUMBER,
+       dd.MONTH_NAME,
+       COUNT(DISTINCT f.ORDER_ID) AS TOTAL_ORDERS,
+       SUM(f.QUANTITY) AS TOTAL_QUANTITY,
+       SUM(f.NET_AMOUNT) AS TOTAL_REVENUE,
+       SUM(f.PROFIT) AS TOTAL_PROFIT,
+       ROUND(RATIO_TO_REPORT(SUM(f.NET_AMOUNT)) OVER (PARTITION BY dd.YEAR, dd.MONTH_NUMBER) * 100, 2) AS MONTHLY_CONTRIBUTION_PCT
+FROM FACT_SALES f
+JOIN DIM_PRODUCT dp ON dp.PRODUCT_KEY = f.PRODUCT_KEY
+JOIN DIM_DATE dd ON dd.DATE_ID = f.DATE_ID
+GROUP BY dp.CATEGORY, dd.YEAR, dd.MONTH_NUMBER, dd.MONTH_NAME;
+/
+
+-- ============================================================
+-- SECTION 5: REFRESH PROCEDURE FOR MATERIALIZED VIEWS
+-- ============================================================
+
+CREATE OR REPLACE PROCEDURE SP_REFRESH_MV
+AS
+BEGIN
+
+    DBMS_MVIEW.REFRESH('MV_MONTHLY_SALES');
+    DBMS_MVIEW.REFRESH('MV_PRODUCT_PERFORMANCE');
+    DBMS_MVIEW.REFRESH('MV_CUSTOMER_PERFORMANCE');
+    DBMS_MVIEW.REFRESH('MV_STORE_PERFORMANCE');
+    DBMS_MVIEW.REFRESH('MV_CATEGORY_REVENUE');
+
+    INSERT INTO ER_AUDIT_LOG (TABLE_NAME, OPERATION, RECORD_ID, PERFORMED_AT, REMARKS)
+    VALUES ('MATERIALIZED_VIEWS', 'REFRESH', 'BATCH', SYSDATE, 'All materialized views refreshed');
+
+    COMMIT;
+
+END;
+/
+
+
+
+
+-- ============================================================
+-- SECTION 6: VERIFY EXECUTION PLANS AFTER OPTIMIZATION
+-- Run these after creating all indexes to compare performance
+-- ============================================================
+
+-- Re-analyze monthly sales with new indexes
+EXPLAIN PLAN FOR
+SELECT * FROM MV_MONTHLY_SALES WHERE YEAR = 2023;
+
+SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY);
+
+-- Compare: same query on view vs materialized view
+-- View (recalculates every time):
+-- SELECT * FROM VW_MONTHLY_SALES_TRENDS WHERE YEAR = 2023;
+-- Materialized View (reads pre-computed data):
+-- SELECT * FROM MV_MONTHLY_SALES WHERE YEAR = 2023;
+
+-- ============================================================
+-- SAMPLE QUERIES
+-- ============================================================
+
+-- Query materialized views (instant results)
+-- SELECT * FROM MV_MONTHLY_SALES ORDER BY YEAR, MONTH_NUMBER;
+-- SELECT * FROM MV_PRODUCT_PERFORMANCE ORDER BY REVENUE_RANK;
+-- SELECT * FROM MV_CUSTOMER_PERFORMANCE ORDER BY REVENUE_RANK;
+-- SELECT * FROM MV_STORE_PERFORMANCE ORDER BY STORE_RANK;
+-- SELECT * FROM MV_CATEGORY_REVENUE ORDER BY YEAR, MONTH_NUMBER, CATEGORY;
+
+-- Refresh all materialized views
+-- EXEC SP_REFRESH_MV;
+
+-- Run full pipeline with optimization
+-- EXEC SP_RUN_FULL_LOAD;

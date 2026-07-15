@@ -1,0 +1,21 @@
+return_id,order_id,return_reason,return_date,refund_amount
+1,1,Defective product,05-JAN-2023,999
+2,3,Wrong size,25-JUN-2023,199
+3,5,Not as described,10-APR-2023,80
+4,5,Not as described,10-APR-2023,80
+5,9,Changed mind,05-JAN-2099,750
+6,11,Defective product,20-OCT-2023,-120
+7,99,Wrong item,01-NOV-2023,150
+8,13,Damaged in transit,15-DEC-2023,299
+9,15,Not as described,01-MAR-2023,399
+10,17,Wrong size,10-APR-2023,110
+11,20,Defective product,20-JUL-2023,199
+12,22,Changed mind,15-SEP-2023,299
+13,,Wrong item,25-OCT-2023,180
+14,26,Not as described,10-JAN-2023,89
+15,28,Defective product,05-APR-2023,75
+16,1,Defective product,05-JAN-2023,999
+17,30,Wrong size,01-JUN-2023,350
+18,24,Changed mind,10-NOV-2023,1099
+19,2,Damaged in transit,20-MAR-2023,150
+20,19,Not as described,05-JUL-2023,-180

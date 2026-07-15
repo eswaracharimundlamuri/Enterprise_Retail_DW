@@ -1,0 +1,32 @@
+order_id,customer_id,product_id,store_id,order_date,quantity,unit_price,discount,payment_mode,shipping_address,order_status,updated_at
+1,1,1,1,01-JAN-2023,2,999,10,Credit Card,123 Main St New York,Delivered,01-JAN-2023
+2,2,3,2,15-MAR-2023,1,150,0,Debit Card,456 Oak Ave LA,Delivered,15-MAR-2023
+3,3,5,3,20-JUN-2023,3,199,5,UPI,789 Pine Rd Chicago,Shipped,20-JUN-2023
+4,4,2,4,10-FEB-2023,1,899,-10,Credit Card,321 Elm St Houston,Delivered,10-FEB-2023
+5,5,7,5,05-APR-2023,2,80,0,Cash,654 Maple Ave Phoenix,Pending,05-APR-2023
+6,1,1,1,01-JAN-2023,2,999,10,Credit Card,123 Main St New York,Delivered,01-JAN-2023
+7,99,3,2,18-JUL-2023,1,150,0,Debit Card,111 Oak St LA,Shipped,18-JUL-2023
+8,8,99,3,22-AUG-2023,2,199,5,UPI,222 Pine Ave Chicago,Pending,22-AUG-2023
+9,9,9,9,01-JAN-2099,1,750,0,Credit Card,333 Elm Rd Dallas,Pending,01-JAN-2099
+10,10,10,10,30-SEP-2023,3,599,110,Debit Card,444 Maple St San Jose,Delivered,30-SEP-2023
+11,11,11,11,14-OCT-2023,-2,120,0,Cash,555 Oak Ave Austin,Shipped,14-OCT-2023
+12,12,12,12,25-NOV-2023,1,130,0,Bitcoin,666 Pine Rd Jacksonville,Pending,25-NOV-2023
+13,13,13,13,08-DEC-2023,2,299,15,Credit Card,777 Elm St Columbus,Delivered,08-DEC-2023
+14,14,14,14,19-JAN-2023,1,45,0,Debit Card,888 Maple Ave Denver,Shipped,19-JAN-2023
+2,2,3,2,15-MAR-2023,1,150,0,Debit Card,456 Oak Ave LA,Delivered,15-MAR-2023
+15,15,15,15,22-FEB-2023,2,399,10,UPI,999 Oak St Seattle,Delivered,22-FEB-2023
+16,16,16,16,11-MAR-2023,1,349,0,Credit Card,101 Pine Ave Nashville,Pending,11-MAR-2023
+17,17,17,17,04-APR-2023,3,110,5,Cash,202 Elm Rd Baltimore,Shipped,04-APR-2023
+18,18,18,18,17-MAY-2023,1,800,-20,Debit Card,303 Maple St Louisville,Delivered,17-MAY-2023
+19,19,19,19,29-JUN-2023,2,180,0,UPI,404 Oak Ave Portland,Pending,29-JUN-2023
+20,20,20,20,13-JUL-2023,1,199,8,Credit Card,505 Pine Rd Las Vegas,Delivered,13-JUL-2023
+21,21,21,1,26-AUG-2023,2,140,0,Debit Card,606 Elm St New York,Shipped,26-AUG-2023
+22,22,22,2,08-SEP-2023,1,299,12,Cash,707 Maple Ave LA,Pending,08-SEP-2023
+23,23,23,3,21-OCT-2023,3,95,0,UPI,808 Oak Rd Chicago,Delivered,21-OCT-2023
+24,24,24,4,03-NOV-2023,1,1099,0,Credit Card,909 Pine St Houston,Shipped,03-NOV-2023
+25,25,25,5,16-DEC-2023,2,150,150,Debit Card,111 Elm Ave Phoenix,Pending,16-DEC-2023
+26,26,26,1,01-JAN-2023,1,89,0,Cheque,222 Maple Rd New York,Delivered,01-JAN-2023
+27,27,27,2,14-FEB-2023,-1,299,5,UPI,333 Oak St LA,Shipped,14-FEB-2023
+28,28,28,3,27-MAR-2023,2,75,0,Credit Card,444 Pine Ave Chicago,Pending,27-MAR-2023
+29,29,29,4,09-APR-2023,1,55,0,Debit Card,555 Elm Rd Houston,Delivered,09-APR-2023
+30,30,,5,22-MAY-2023,3,350,10,Cash,666 Maple St Phoenix,Shipped,22-MAY-2023

@@ -1,0 +1,32 @@
+product_id,product_name,category,brand,supplier,cost_price,selling_price,stock_quantity,updated_at
+1,iPhone 14,Electronics,Apple,Apple Inc,700,999,50,01-Jan-23
+2,Samsung Galaxy S23,Electronics,Samsung,Samsung Corp,600,899,30,01-Jan-23
+3,Nike Air Max,Footwear,Nike,Nike Supplier,80,150,200,01-Jan-23
+4,Adidas Ultraboost,footwear,Adidas,Adidas Supplier,90,160,180,01-Jan-23
+5,Sony Headphones,Electronics,Sony,Sony Corp,-50,199,75,01-Jan-23
+6,Dell Laptop,electronics,Dell,Dell Supplier,500,899,40,01-Jan-23
+7,Levi Jeans,Clothing,Levis,Levis Supplier,30,80,300,01-Jan-23
+8,H&M T-Shirt,clothing,H&M,HM Supplier,10,25,500,01-Jan-23
+9,LG Television,Electronics,LG,LG Corp,400,750,25,01-Jan-23
+10,Canon Camera,Electronics,Canon,Canon Supplier,300,599,15,01-Jan-23
+2,Samsung Galaxy S23,Electronics,Samsung,Samsung Corp,600,899,30,01-Jan-23
+11,Zara Dress,Clothing,Zara,Zara Supplier,40,120,150,01-Jan-23
+12,Reebok Sneakers,Footwear,Reebok,Reebok Supplier,60,130,220,01-Jan-23
+13,HP Printer,Electronics,HP,HP Supplier,-100,299,20,01-Jan-23
+14,Puma Shorts,clothing,Puma,Puma Supplier,15,45,400,01-Jan-23
+15,Apple Watch,Electronics,Apple,Apple Inc,200,399,60,01-Jan-23
+16,Bose Speaker,Electronics,Bose,Bose Corp,150,349,35,01-Jan-23
+17,,,Nike,Nike Supplier,50,110,100,01-Jan-23
+18,Gucci Bag,Accessories,Gucci,Gucci Supplier,200,800,10,01-Jan-23
+19,Ray Ban Sunglasses,Accessories,Ray Ban,RayBan Supplier,40,180,90,01-Jan-23
+20,Fitbit Tracker,Electronics,Fitbit,Fitbit Corp,80,199,55,01-Jan-23
+21,Woodland Shoes,Footwear,Woodland,Woodland Supplier,70,140,130,01-Jan-23
+22,Lenovo Tab,Electronics,Lenovo,Lenovo Supplier,150,299,45,01-Jan-23
+23,Tommy Hilfiger Shirt,Clothing,Tommy,Tommy Supplier,35,95,200,01-Jan-23
+24,Microsoft Surface,Electronics,Microsoft,MS Supplier,600,1099,20,01-Jan-23
+25,Under Armour Jacket,Clothing,Under Armour,UA Supplier,60,150,170,01-Jan-23
+26,JBL Earphones,Electronics,JBL,JBL Supplier,30,89,250,01-Jan-23
+27,Versace Perfume,Beauty,Versace,Versace Supplier,80,299,40,01-Jan-23
+28,Philips Trimmer,Electronics,Philips,Philips Supplier,25,75,110,01-Jan-23
+29,Crocs Sandals,footwear,Crocs,Crocs Supplier,20,55,320,01-Jan-23
+30,GoPro Camera,Electronics,GoPro,GoPro Supplier,350,850,150,01-Jan-23

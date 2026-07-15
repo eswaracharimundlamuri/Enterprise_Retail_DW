@@ -1,0 +1,334 @@
+-- ============================================================
+-- SALES REPORTS (5 Views)
+-- ============================================================
+
+-- 1. Top Selling Products
+-- Purpose: Ranks products by total revenue to identify best performers
+CREATE OR REPLACE VIEW VW_TOP_SELLING_PRODUCTS AS
+SELECT dp.PRODUCT_NAME,
+       dp.CATEGORY,
+       dp.BRAND,
+       SUM(f.QUANTITY) AS TOTAL_QUANTITY_SOLD,
+       SUM(f.NET_AMOUNT) AS TOTAL_REVENUE,
+       SUM(f.PROFIT) AS TOTAL_PROFIT,
+       RANK() OVER (ORDER BY SUM(f.NET_AMOUNT) DESC) AS REVENUE_RANK
+FROM FACT_SALES f
+JOIN DIM_PRODUCT dp ON dp.PRODUCT_KEY = f.PRODUCT_KEY
+GROUP BY dp.PRODUCT_NAME, dp.CATEGORY, dp.BRAND;
+/
+
+-- 2. Region Wise Revenue
+-- Purpose: Shows revenue distribution across different store locations
+CREATE OR REPLACE VIEW VW_REGION_WISE_REVENUE AS
+SELECT ds.STATE,
+       ds.CITY,
+       COUNT(DISTINCT f.ORDER_ID) AS TOTAL_ORDERS,
+       SUM(f.QUANTITY) AS TOTAL_QUANTITY,
+       SUM(f.NET_AMOUNT) AS TOTAL_REVENUE,
+       SUM(f.PROFIT) AS TOTAL_PROFIT,
+       ROUND(SUM(f.PROFIT) / NULLIF(SUM(f.NET_AMOUNT), 0) * 100, 2) AS PROFIT_MARGIN
+FROM FACT_SALES f
+JOIN DIM_STORE ds ON ds.STORE_KEY = f.STORE_KEY
+GROUP BY ds.STATE, ds.CITY;
+/
+
+-- 3. Monthly Sales Trends
+-- Purpose: Tracks monthly revenue with month-over-month growth percentage
+CREATE OR REPLACE VIEW VW_MONTHLY_SALES_TRENDS AS
+SELECT dd.YEAR,
+       dd.MONTH_NUMBER,
+       dd.MONTH_NAME,
+       COUNT(DISTINCT f.ORDER_ID) AS TOTAL_ORDERS,
+       SUM(f.QUANTITY) AS TOTAL_QUANTITY,
+       SUM(f.NET_AMOUNT) AS TOTAL_REVENUE,
+       SUM(f.PROFIT) AS TOTAL_PROFIT,
+       LAG(SUM(f.NET_AMOUNT)) OVER (ORDER BY dd.YEAR, dd.MONTH_NUMBER) AS PREV_MONTH_REVENUE,
+       ROUND(
+           (SUM(f.NET_AMOUNT) - LAG(SUM(f.NET_AMOUNT)) OVER (ORDER BY dd.YEAR, dd.MONTH_NUMBER))
+           / NULLIF(LAG(SUM(f.NET_AMOUNT)) OVER (ORDER BY dd.YEAR, dd.MONTH_NUMBER), 0) * 100, 2
+       ) AS MONTH_OVER_MONTH_GROWTH
+FROM FACT_SALES f
+JOIN DIM_DATE dd ON dd.DATE_ID = f.DATE_ID
+GROUP BY dd.YEAR, dd.MONTH_NUMBER, dd.MONTH_NAME;
+/
+
+-- 4. Quarterly Sales Growth
+-- Purpose: Shows quarterly revenue with quarter-over-quarter growth including fiscal periods
+CREATE OR REPLACE VIEW VW_QUARTERLY_SALES_GROWTH AS
+SELECT dd.YEAR,
+       dd.QUARTER,
+       dd.FISCAL_YEAR,
+       dd.FISCAL_QUARTER,
+       COUNT(DISTINCT f.ORDER_ID) AS TOTAL_ORDERS,
+       SUM(f.NET_AMOUNT) AS TOTAL_REVENUE,
+       SUM(f.PROFIT) AS TOTAL_PROFIT,
+       LAG(SUM(f.NET_AMOUNT)) OVER (ORDER BY dd.YEAR, dd.QUARTER) AS PREV_QUARTER_REVENUE,
+       ROUND(
+           (SUM(f.NET_AMOUNT) - LAG(SUM(f.NET_AMOUNT)) OVER (ORDER BY dd.YEAR, dd.QUARTER))
+           / NULLIF(LAG(SUM(f.NET_AMOUNT)) OVER (ORDER BY dd.YEAR, dd.QUARTER), 0) * 100, 2
+       ) AS QUARTER_OVER_QUARTER_GROWTH
+FROM FACT_SALES f
+JOIN DIM_DATE dd ON dd.DATE_ID = f.DATE_ID
+GROUP BY dd.YEAR, dd.QUARTER, dd.FISCAL_YEAR, dd.FISCAL_QUARTER;
+/
+
+-- 5. Yearly Sales Comparisons
+-- Purpose: Compares annual performance with year-over-year growth
+CREATE OR REPLACE VIEW VW_YEARLY_SALES_COMPARISON AS
+SELECT dd.YEAR,
+       COUNT(DISTINCT f.ORDER_ID) AS TOTAL_ORDERS,
+       COUNT(DISTINCT f.CUSTOMER_KEY) AS UNIQUE_CUSTOMERS,
+       SUM(f.QUANTITY) AS TOTAL_QUANTITY,
+       SUM(f.TOTAL_AMOUNT) AS GROSS_REVENUE,
+       SUM(f.DISCOUNT_AMOUNT) AS TOTAL_DISCOUNTS,
+       SUM(f.NET_AMOUNT) AS NET_REVENUE,
+       SUM(f.PROFIT) AS TOTAL_PROFIT,
+       LAG(SUM(f.NET_AMOUNT)) OVER (ORDER BY dd.YEAR) AS PREV_YEAR_REVENUE,
+       ROUND(
+           (SUM(f.NET_AMOUNT) - LAG(SUM(f.NET_AMOUNT)) OVER (ORDER BY dd.YEAR))
+           / NULLIF(LAG(SUM(f.NET_AMOUNT)) OVER (ORDER BY dd.YEAR), 0) * 100, 2
+       ) AS YEAR_OVER_YEAR_GROWTH
+FROM FACT_SALES f
+JOIN DIM_DATE dd ON dd.DATE_ID = f.DATE_ID
+GROUP BY dd.YEAR;
+/
+
+-- ============================================================
+-- CUSTOMER REPORTS (4 Views)
+-- ============================================================
+
+-- 6. Highest Revenue Customers
+-- Purpose: Identifies top customers by revenue with average order value
+CREATE OR REPLACE VIEW VW_HIGHEST_REVENUE_CUSTOMERS AS
+SELECT dc.CUSTOMER_ID,
+       dc.CUSTOMER_NAME,
+       dc.CITY,
+       dc.STATE,
+       dc.COUNTRY,
+       dc.TENURE_YEARS,
+       COUNT(DISTINCT f.ORDER_ID) AS TOTAL_ORDERS,
+       SUM(f.NET_AMOUNT) AS TOTAL_REVENUE,
+       SUM(f.PROFIT) AS TOTAL_PROFIT,
+       ROUND(SUM(f.NET_AMOUNT) / COUNT(DISTINCT f.ORDER_ID), 2) AS AVG_ORDER_VALUE,
+       RANK() OVER (ORDER BY SUM(f.NET_AMOUNT) DESC) AS REVENUE_RANK
+FROM FACT_SALES f
+JOIN DIM_CUSTOMER dc ON dc.CUSTOMER_KEY = f.CUSTOMER_KEY AND dc.IS_CURRENT = 'Y'
+GROUP BY dc.CUSTOMER_ID, dc.CUSTOMER_NAME, dc.CITY, dc.STATE, dc.COUNTRY, dc.TENURE_YEARS;
+/
+
+-- 7. Repeat Customer Analysis
+-- Purpose: Classifies customers as one-time, repeat, or loyal based on order count
+CREATE OR REPLACE VIEW VW_REPEAT_CUSTOMERS AS
+SELECT dc.CUSTOMER_ID,
+       dc.CUSTOMER_NAME,
+       dc.CITY,
+       dc.STATE,
+       COUNT(DISTINCT f.ORDER_ID) AS ORDER_COUNT,
+       MIN(dd.FULL_DATE) AS FIRST_ORDER_DATE,
+       MAX(dd.FULL_DATE) AS LAST_ORDER_DATE,
+       SUM(f.NET_AMOUNT) AS TOTAL_REVENUE,
+       CASE
+           WHEN COUNT(DISTINCT f.ORDER_ID) = 1 THEN 'ONE-TIME'
+           WHEN COUNT(DISTINCT f.ORDER_ID) BETWEEN 2 AND 5 THEN 'REPEAT'
+           ELSE 'LOYAL'
+       END AS CUSTOMER_TYPE
+FROM FACT_SALES f
+JOIN DIM_CUSTOMER dc ON dc.CUSTOMER_KEY = f.CUSTOMER_KEY AND dc.IS_CURRENT = 'Y'
+JOIN DIM_DATE dd ON dd.DATE_ID = f.DATE_ID
+GROUP BY dc.CUSTOMER_ID, dc.CUSTOMER_NAME, dc.CITY, dc.STATE;
+/
+
+-- 8. Customer Retention Analysis
+-- Purpose: Tracks monthly active customers and retention rate
+CREATE OR REPLACE VIEW VW_CUSTOMER_RETENTION AS
+SELECT dd.YEAR,
+       dd.MONTH_NUMBER,
+       dd.MONTH_NAME,
+       COUNT(DISTINCT f.CUSTOMER_KEY) AS ACTIVE_CUSTOMERS,
+       LAG(COUNT(DISTINCT f.CUSTOMER_KEY)) OVER (ORDER BY dd.YEAR, dd.MONTH_NUMBER) AS PREV_MONTH_CUSTOMERS,
+       ROUND(
+           COUNT(DISTINCT f.CUSTOMER_KEY) * 100.0
+           / NULLIF(LAG(COUNT(DISTINCT f.CUSTOMER_KEY)) OVER (ORDER BY dd.YEAR, dd.MONTH_NUMBER), 0), 2
+       ) AS RETENTION_RATE
+FROM FACT_SALES f
+JOIN DIM_DATE dd ON dd.DATE_ID = f.DATE_ID
+GROUP BY dd.YEAR, dd.MONTH_NUMBER, dd.MONTH_NAME;
+/
+
+-- 9. Inactive Customers
+-- Purpose: Lists customers with no orders in last 1 year
+CREATE OR REPLACE VIEW VW_INACTIVE_CUSTOMERS AS
+SELECT dc.CUSTOMER_ID,
+       dc.CUSTOMER_NAME,
+       dc.EMAIL,
+       dc.PHONE,
+       dc.CITY,
+       dc.STATE,
+       dc.SIGNUP_DATE,
+       dc.TENURE_YEARS,
+       dc.IS_ACTIVE,
+       MAX(dd.FULL_DATE) AS LAST_ORDER_DATE,
+       ROUND(SYSDATE - MAX(dd.FULL_DATE)) AS DAYS_SINCE_LAST_ORDER
+FROM DIM_CUSTOMER dc
+LEFT JOIN FACT_SALES f ON f.CUSTOMER_KEY = dc.CUSTOMER_KEY
+LEFT JOIN DIM_DATE dd ON dd.DATE_ID = f.DATE_ID
+WHERE dc.IS_CURRENT = 'Y'
+AND dc.IS_ACTIVE = 'N'
+GROUP BY dc.CUSTOMER_ID, dc.CUSTOMER_NAME, dc.EMAIL, dc.PHONE, dc.CITY, dc.STATE, dc.SIGNUP_DATE, dc.TENURE_YEARS, dc.IS_ACTIVE;
+/
+
+-- ============================================================
+-- PRODUCT REPORTS (3 Views)
+-- ============================================================
+
+-- 10. Products Never Sold
+-- Purpose: Identifies products with zero sales for inventory review
+CREATE OR REPLACE VIEW VW_PRODUCTS_NEVER_SOLD AS
+SELECT dp.PRODUCT_ID,
+       dp.PRODUCT_NAME,
+       dp.CATEGORY,
+       dp.BRAND,
+       dp.SELLING_PRICE,
+       dp.STOCK_QUANTITY,
+       dp.STOCK_STATUS
+FROM DIM_PRODUCT dp
+WHERE NOT EXISTS (
+    SELECT 1 FROM FACT_SALES f
+    WHERE f.PRODUCT_KEY = dp.PRODUCT_KEY
+);
+/
+
+-- 11. Highest Returned Products
+-- Purpose: Ranks products by return count to identify quality issues
+CREATE OR REPLACE VIEW VW_HIGHEST_RETURNED_PRODUCTS AS
+SELECT dp.PRODUCT_ID,
+       dp.PRODUCT_NAME,
+       dp.CATEGORY,
+       dp.BRAND,
+       COUNT(r.RETURN_ID) AS TOTAL_RETURNS,
+       SUM(r.REFUND_AMOUNT) AS TOTAL_REFUND,
+       COUNT(DISTINCT r.ORDER_ID) AS ORDERS_RETURNED,
+       RANK() OVER (ORDER BY COUNT(r.RETURN_ID) DESC) AS RETURN_RANK
+FROM ER_RETURNS r
+JOIN ER_ORDERS o ON o.ORDER_ID = r.ORDER_ID
+JOIN DIM_PRODUCT dp ON dp.PRODUCT_ID = o.PRODUCT_ID
+GROUP BY dp.PRODUCT_ID, dp.PRODUCT_NAME, dp.CATEGORY, dp.BRAND;
+/
+
+-- 12. Low Inventory Products
+-- Purpose: Lists products with low or zero stock for restocking decisions
+CREATE OR REPLACE VIEW VW_LOW_INVENTORY_PRODUCTS AS
+SELECT dp.PRODUCT_ID,
+       dp.PRODUCT_NAME,
+       dp.CATEGORY,
+       dp.BRAND,
+       dp.STOCK_QUANTITY,
+       dp.STOCK_STATUS,
+       dp.SELLING_PRICE,
+       dp.COST_PRICE,
+       dp.MARGIN_PERCENTAGE
+FROM DIM_PRODUCT dp
+WHERE dp.STOCK_STATUS IN ('LOW STOCK', 'OUT OF STOCK')
+ORDER BY dp.STOCK_QUANTITY ASC;
+/
+
+-- ============================================================
+-- OPERATIONAL REPORTS (4 Views)
+-- ============================================================
+
+-- 13. Failed Orders
+-- Purpose: Shows orders with failed, cancelled, or unknown status for investigation
+CREATE OR REPLACE VIEW VW_FAILED_ORDERS AS
+SELECT o.ORDER_ID,
+       dc.CUSTOMER_NAME,
+       dp.PRODUCT_NAME,
+       ds.STORE_NAME,
+       o.ORDER_DATE,
+       o.ORDER_STATUS,
+       o.QUANTITY,
+       o.UNIT_PRICE,
+       o.QUANTITY * o.UNIT_PRICE AS ORDER_VALUE
+FROM ER_ORDERS o
+JOIN DIM_CUSTOMER dc ON dc.CUSTOMER_ID = o.CUSTOMER_ID AND dc.IS_CURRENT = 'Y'
+JOIN DIM_PRODUCT dp ON dp.PRODUCT_ID = o.PRODUCT_ID
+LEFT JOIN DIM_STORE ds ON ds.STORE_ID = o.STORE_ID
+WHERE o.ORDER_STATUS IN ('UNKNOWN', 'FAILED', 'CANCELLED');
+/
+
+-- 14. Delayed Shipments
+-- Purpose: Identifies orders still in shipped or pending status beyond 7 days
+CREATE OR REPLACE VIEW VW_DELAYED_SHIPMENTS AS
+SELECT o.ORDER_ID,
+       dc.CUSTOMER_NAME,
+       dp.PRODUCT_NAME,
+       ds.STORE_NAME,
+       o.ORDER_DATE,
+       o.ORDER_STATUS,
+       ROUND(SYSDATE - o.ORDER_DATE) AS DAYS_SINCE_ORDER
+FROM ER_ORDERS o
+JOIN DIM_CUSTOMER dc ON dc.CUSTOMER_ID = o.CUSTOMER_ID AND dc.IS_CURRENT = 'Y'
+JOIN DIM_PRODUCT dp ON dp.PRODUCT_ID = o.PRODUCT_ID
+LEFT JOIN DIM_STORE ds ON ds.STORE_ID = o.STORE_ID
+WHERE o.ORDER_STATUS IN ('SHIPPED', 'PENDING')
+AND o.ORDER_DATE < SYSDATE - 7;
+/
+
+-- 15. Refund Analysis
+-- Purpose: Monthly refund summary grouped by return reason
+CREATE OR REPLACE VIEW VW_REFUND_ANALYSIS AS
+SELECT dd.YEAR,
+       dd.MONTH_NUMBER,
+       dd.MONTH_NAME,
+       COUNT(r.RETURN_ID) AS TOTAL_RETURNS,
+       SUM(r.REFUND_AMOUNT) AS TOTAL_REFUND_AMOUNT,
+       ROUND(AVG(r.REFUND_AMOUNT), 2) AS AVG_REFUND_AMOUNT,
+       COUNT(DISTINCT r.ORDER_ID) AS ORDERS_WITH_RETURNS,
+       r.RETURN_REASON,
+       COUNT(*) AS REASON_COUNT
+FROM ER_RETURNS r
+JOIN DIM_DATE dd ON dd.FULL_DATE = r.RETURN_DATE
+GROUP BY dd.YEAR, dd.MONTH_NUMBER, dd.MONTH_NAME, r.RETURN_REASON;
+/
+
+-- 16. Store Performance
+-- Purpose: Ranks stores by revenue with key performance metrics
+CREATE OR REPLACE VIEW VW_STORE_PERFORMANCE AS
+SELECT ds.STORE_ID,
+       ds.STORE_NAME,
+       ds.CITY,
+       ds.STATE,
+       ds.MANAGER_NAME,
+       ds.STORE_AGE_YEARS,
+       COUNT(DISTINCT f.ORDER_ID) AS TOTAL_ORDERS,
+       COUNT(DISTINCT f.CUSTOMER_KEY) AS UNIQUE_CUSTOMERS,
+       SUM(f.QUANTITY) AS TOTAL_QUANTITY,
+       SUM(f.NET_AMOUNT) AS TOTAL_REVENUE,
+       SUM(f.PROFIT) AS TOTAL_PROFIT,
+       ROUND(SUM(f.NET_AMOUNT) / COUNT(DISTINCT f.ORDER_ID), 2) AS AVG_ORDER_VALUE,
+       ROUND(SUM(f.PROFIT) / NULLIF(SUM(f.NET_AMOUNT), 0) * 100, 2) AS PROFIT_MARGIN,
+       RANK() OVER (ORDER BY SUM(f.NET_AMOUNT) DESC) AS STORE_RANK
+FROM FACT_SALES f
+JOIN DIM_STORE ds ON ds.STORE_KEY = f.STORE_KEY
+GROUP BY ds.STORE_ID, ds.STORE_NAME, ds.CITY, ds.STATE, ds.MANAGER_NAME, ds.STORE_AGE_YEARS;
+/
+
+-- ============================================================
+-- SAMPLE QUERIES TO RUN REPORTS
+-- ============================================================
+
+-- SELECT * FROM VW_TOP_SELLING_PRODUCTS;
+-- SELECT * FROM VW_REGION_WISE_REVENUE;
+-- SELECT * FROM VW_MONTHLY_SALES_TRENDS;
+-- SELECT * FROM VW_QUARTERLY_SALES_GROWTH;
+-- SELECT * FROM VW_YEARLY_SALES_COMPARISON;
+-- SELECT * FROM VW_HIGHEST_REVENUE_CUSTOMERS;
+-- SELECT * FROM VW_REPEAT_CUSTOMERS;
+-- SELECT * FROM VW_CUSTOMER_RETENTION;
+-- SELECT * FROM VW_INACTIVE_CUSTOMERS;
+-- SELECT * FROM VW_PRODUCTS_NEVER_SOLD;
+-- SELECT * FROM VW_HIGHEST_RETURNED_PRODUCTS;
+-- SELECT * FROM VW_LOW_INVENTORY_PRODUCTS;
+-- SELECT * FROM VW_FAILED_ORDERS;
+-- SELECT * FROM VW_DELAYED_SHIPMENTS;
+-- SELECT * FROM VW_REFUND_ANALYSIS;
+-- SELECT * FROM VW_STORE_PERFORMANCE;

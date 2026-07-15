@@ -1,0 +1,91 @@
+
+CREATE OR REPLACE FUNCTION FN_CALC_TENURE(p_signup_date DATE)
+RETURN NUMBER
+AS
+BEGIN
+    RETURN ROUND((SYSDATE - p_signup_date) / 365, 2);
+END;
+/
+
+CREATE OR REPLACE FUNCTION FN_CALC_IS_ACTIVE(p_customer_id NUMBER)
+RETURN CHAR
+AS
+    v_count NUMBER;
+BEGIN
+    SELECT COUNT(*) INTO v_count
+    FROM ER_ORDERS
+    WHERE CUSTOMER_ID = p_customer_id
+    AND ORDER_DATE >= ADD_MONTHS(SYSDATE, -12);
+
+    IF v_count > 0 THEN
+        RETURN 'Y';
+    ELSE
+        RETURN 'N';
+    END IF;
+END;
+/
+
+CREATE OR REPLACE FUNCTION FN_CALC_MARGIN(p_cost NUMBER, p_selling NUMBER)
+RETURN NUMBER
+AS
+BEGIN
+    IF p_selling = 0 THEN
+        RETURN 0;
+    END IF;
+    RETURN ROUND(((p_selling - p_cost) / p_selling) * 100, 2);
+END;
+/
+
+CREATE OR REPLACE FUNCTION FN_CALC_STOCK_STATUS(p_quantity NUMBER)
+RETURN VARCHAR2
+AS
+BEGIN
+    IF p_quantity = 0 THEN
+        RETURN 'OUT OF STOCK';
+    ELSIF p_quantity BETWEEN 1 AND 30 THEN
+        RETURN 'LOW STOCK';
+    ELSE
+        RETURN 'IN STOCK';
+    END IF;
+END;
+/
+
+CREATE OR REPLACE FUNCTION FN_CALC_STORE_AGE(p_opening_date DATE)
+RETURN NUMBER
+AS
+BEGIN
+    RETURN ROUND((SYSDATE - p_opening_date) / 365, 2);
+END;
+/
+
+CREATE OR REPLACE FUNCTION FN_CALC_FISCAL_QUARTER(p_date DATE)
+RETURN NUMBER
+AS
+    v_month NUMBER;
+BEGIN
+    v_month := EXTRACT(MONTH FROM p_date);
+    IF v_month BETWEEN 4 AND 6 THEN
+        RETURN 1;
+    ELSIF v_month BETWEEN 7 AND 9 THEN
+        RETURN 2;
+    ELSIF v_month BETWEEN 10 AND 12 THEN
+        RETURN 3;
+    ELSE
+        RETURN 4;
+    END IF;
+END;
+/
+
+CREATE OR REPLACE FUNCTION FN_CALC_FISCAL_YEAR(p_date DATE)
+RETURN NUMBER
+AS
+    v_month NUMBER;
+BEGIN
+    v_month := EXTRACT(MONTH FROM p_date);
+    IF v_month >= 4 THEN
+        RETURN EXTRACT(YEAR FROM p_date);
+    ELSE
+        RETURN EXTRACT(YEAR FROM p_date) - 1;
+    END IF;
+END;
+/

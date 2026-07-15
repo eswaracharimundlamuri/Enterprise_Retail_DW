@@ -1,0 +1,33 @@
+customer_id,customer_name,email,phone,city,state,country,signup_date,updated_at
+1,Alice Johnson,alice@gmail.com,9876543210,New York,NY,USA,01-JAN-2023,01-JAN-2023
+2,Bob Smith,bob@gmail.com,9876543211,Los Angeles,CA,USA,15-MAR-2022,15-MAR-2022
+3,Carol White,carolwhite.com,ABCD1234,Chicago,IL,USA,20-JUN-2021,20-JUN-2021
+4,David Brown,david@yahoo.com,,Houston,TX,USA,10-FEB-2023,10-FEB-2023
+5,Emma Davis,emma@gmail.com,9876543213,Phoenix,AZ,USA,05-APR-2022,05-APR-2022
+1,Alice Johnson,alice@gmail.com,9876543210,New York,NY,USA,01-JAN-2023,01-JAN-2023
+6,Frank Miller,frank@gmail.com,9876543214,Philadelphia,PA,USA,12-MAY-2023,12-MAY-2023
+7,,james@gmail.com,9876543215,San Antonio,TX,USA,18-JUL-2022,18-JUL-2022
+8,Grace Lee,gracelee@,9876543216,San Diego,CA,USA,22-AUG-2021,22-AUG-2021
+9,Henry Wilson,henry@gmail.com,9876543217,Dallas,TX,USA,01-JAN-2099,01-JAN-2099
+10,Isabella Moore,isabella@gmail.com,9876543218,San Jose,ca,usa,30-SEP-2022,30-SEP-2022
+11,Jack Taylor,jack@gmail.com,9876543219,Austin,TX,USA,14-OCT-2021,14-OCT-2021
+12,Karen Anderson,karen@gmail,9876543220,Jacksonville,FL,USA,25-NOV-2022,25-NOV-2022
+13,Liam Thomas,liam@gmail.com,,,, USA,08-DEC-2021,08-DEC-2021
+2,Bob Smith,bob@gmail.com,9876543211,Los Angeles,CA,USA,15-MAR-2022,15-MAR-2022
+14,Mia Jackson,mia@hotmail.com,9876543221,Columbus,OH,USA,19-JAN-2023,19-JAN-2023
+15,Noah Harris,noah@gmail.com,123,Denver,CO,USA,22-FEB-2022,22-FEB-2022
+16,Olivia Martin,olivia@gmail.com,9876543223,Seattle,WA,USA,11-MAR-2021,11-MAR-2021
+17,Paul Thompson,paul@,9876543224,Nashville,TN,USA,04-APR-2023,04-APR-2023
+18,Quinn Garcia,quinn@gmail.com,9876543225,Baltimore,MD,USA,17-MAY-2022,17-MAY-2022
+19,Rachel Martinez,rachel@gmail.com,9876543226,Louisville,KY,USA,29-JUN-2021,29-JUN-2021
+20,Samuel Robinson,samuel@gmail.com,9876543227,Portland,OR,usa,13-JUL-2023,13-JUL-2023
+21,Tina Clark,tina@gmail.com,9876543228,Las Vegas,NV,USA,26-AUG-2022,26-AUG-2022
+22,Uma Rodriguez,uma@gmail.com,9876543229,Memphis,TN,USA,08-SEP-2021,08-SEP-2021
+23,Victor Lewis,victor@gmail.com,9876543230,Louisville,KY,USA,21-OCT-2023,21-OCT-2023
+24,Wendy Lee,wendy@gmail.com,,Atlanta,GA,USA,03-NOV-2022,03-NOV-2022
+25,Xander Walker,xander@gmailcom,9876543232,Boston,MA,USA,16-DEC-2021,16-DEC-2021
+26,Yara Hall,yara@gmail.com,9876543233,Detroit,MI,USA,01-JAN-2050,01-JAN-2050
+27,Zoe Allen,zoe@gmail.com,9876543234,El Paso,TX,USA,14-FEB-2023,14-FEB-2023
+28,Aaron Young,aaron@gmail.com,9876543235,Washington,DC,USA,27-MAR-2022,27-MAR-2022
+29,Bella Hernandez,bella@gmail.com,PHONE123,Sacramento,CA,USA,09-APR-2021,09-APR-2021
+30,Carlos King,,9876543237,San Francisco,CA,USA,22-MAY-2023,22-MAY-2023

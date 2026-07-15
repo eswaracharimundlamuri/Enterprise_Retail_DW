@@ -1,0 +1,61 @@
+
+SQL*Loader: Release 21.0.0.0.0 - Production on Mon Jul 13 13:06:24 2026
+Version 21.3.0.0.0
+
+Copyright (c) 1982, 2021, Oracle and/or its affiliates.  All rights reserved.
+
+Control File:   er_products.ctl
+Data File:      products.csv
+  Bad File:     products.bad
+  Discard File:  none specified
+ 
+ (Allow all discards)
+
+Number to load: ALL
+Number to skip: 1
+Errors allowed: 50
+Bind array:     250 rows, maximum of 1048576 bytes
+Continuation:    none specified
+Path used:      Conventional
+
+Table STG_PRODUCTS, loaded from every logical record.
+Insert option in effect for this table: APPEND
+TRAILING NULLCOLS option in effect
+
+   Column Name                  Position   Len  Term Encl Datatype
+------------------------------ ---------- ----- ---- ---- ---------------------
+PRODUCT_ID                          FIRST     *   ,  O(") CHARACTER            
+PRODUCT_NAME                         NEXT     *   ,  O(") CHARACTER            
+CATEGORY                             NEXT     *   ,  O(") CHARACTER            
+BRAND                                NEXT     *   ,  O(") CHARACTER            
+SUPPLIER                             NEXT     *   ,  O(") CHARACTER            
+COST_PRICE                           NEXT     *   ,  O(") CHARACTER            
+SELLING_PRICE                        NEXT     *   ,  O(") CHARACTER            
+STOCK_QUANTITY                       NEXT     *   ,  O(") CHARACTER            
+UPDATED_AT                           NEXT     *   ,  O(") CHARACTER            
+LOAD_TIMESTAMP                                            EXPRESSION
+    SQL string for column : "SYSDATE"
+LOAD_STATUS                                               CONSTANT
+    Value is 'PENDING'
+
+
+Table STG_PRODUCTS:
+  31 Rows successfully loaded.
+  0 Rows not loaded due to data errors.
+  0 Rows not loaded because all WHEN clauses were failed.
+  0 Rows not loaded because all fields were null.
+
+
+Space allocated for bind array:                 582500 bytes(250 rows)
+Read   buffer bytes: 1048576
+
+Total logical records skipped:          1
+Total logical records read:            31
+Total logical records rejected:         0
+Total logical records discarded:        0
+
+Run began on Mon Jul 13 13:06:24 2026
+Run ended on Mon Jul 13 13:06:27 2026
+
+Elapsed time was:     00:00:02.85
+CPU time was:         00:00:00.08

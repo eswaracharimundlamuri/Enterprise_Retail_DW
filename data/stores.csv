@@ -1,0 +1,23 @@
+store_id,store_name,city,state,manager_name,opening_date,updated_at
+1,New York Downtown,New York,NY,John Smith,01-JAN-2015,01-JAN-2023
+2,LA Westside,Los Angeles,CA,Mary Johnson,15-MAR-2016,01-JAN-2023
+3,Chicago Central,Chicago,IL,Robert Brown,20-JUN-2017,01-JAN-2023
+4,Houston Mall,Houston,TX,Linda Davis,10-FEB-2018,01-JAN-2023
+5,Phoenix Plaza,Phoenix,AZ,William Wilson,05-APR-2019,01-JAN-2023
+1,New York Downtown,New York,NY,John Smith,01-JAN-2015,01-JAN-2023
+6,Philadelphia Store,philadelphia,PA,Barbara Moore,12-MAY-2020,01-JAN-2023
+7,San Antonio Branch,San Antonio,tx,James Taylor,18-JUL-2018,01-JAN-2023
+8,San Diego Outlet,San Diego,CA,,22-AUG-2019,01-JAN-2023
+9,Dallas Central,Dallas,TX,Patricia Anderson,01-JAN-2099,01-JAN-2023
+10,San Jose Tech,San Jose,ca,Christopher Thomas,30-SEP-2017,01-JAN-2023
+11,Austin Store,Austin,TX,Jennifer Jackson,14-OCT-2016,01-JAN-2023
+12,Jacksonville Mall,Jacksonville,fl,Daniel White,25-NOV-2018,01-JAN-2023
+13,Columbus Branch,,OH,Nancy Harris,08-DEC-2019,01-JAN-2023
+14,Denver Plaza,Denver,CO,Paul Martin,19-JAN-2020,01-JAN-2023
+2,LA Westside,Los Angeles,CA,Mary Johnson,15-MAR-2016,01-JAN-2023
+15,Seattle Outlet,Seattle,WA,Mark Garcia,22-FEB-2017,01-JAN-2023
+16,Nashville Store,Nashville,TN,Donald Martinez,11-MAR-2018,01-JAN-2023
+17,Baltimore Branch,Baltimore,MD,,04-APR-2019,01-JAN-2023
+18,Louisville Mall,Louisville,KY,Steven Robinson,17-MAY-2020,01-JAN-2023
+19,Portland Plaza,Portland,or,Karen Clark,29-JUN-2016,01-JAN-2023
+20,Las Vegas Outlet,Las Vegas,NV,Betty Rodriguez,13-JUL-2017,01-JAN-2023
